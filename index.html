@@ -1,0 +1,1531 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BOUTIQUE KHT | Ensembles Streetwear & Luxe - Algérie</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Supabase JS v2 pour synchronisation temps réel -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- Three.js pour l'animation 3D interactive -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Supabase JS v2 pour synchronisation temps réel & Storage -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- Font Awesome pour les icônes -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Google Fonts: Plus Jakarta Sans & Space Grotesk -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        display: ['"Space Grotesk"', 'sans-serif'],
+                    },
+                    colors: {
+                        night: '#050811',
+                        card: '#0c1222',
+                        cyanGlow: '#00e5ff',
+                        royalBlue: '#1d4ed8',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #050811;
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+
+        /* Effets Glassmorphism */
+        .glass {
+            background: rgba(12, 18, 34, 0.72);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .glass-strong {
+            background: rgba(8, 13, 26, 0.92);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid rgba(0, 229, 255, 0.15);
+        }
+
+        /* Effet 3D Tilt sur les cartes produits */
+        .product-card-3d {
+            transform-style: preserve-3d;
+            transition: transform 0.2s cubic-bezier(0.23, 1, 0.32, 1), box-shadow 0.3s ease;
+        }
+
+        .product-card-3d:hover {
+            box-shadow: 0 20px 40px -15px rgba(0, 229, 255, 0.22);
+            border-color: rgba(0, 229, 255, 0.35);
+        }
+
+        .product-inner-3d {
+            transform: translateZ(20px);
+        }
+
+        /* Animations au défilement */
+        .reveal {
+            opacity: 0;
+            transform: translateY(24px);
+            transition: all 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Scrollbar personnalisée */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #050811;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1e293b;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #00e5ff;
+        }
+
+        /* Mise en page dédiée à l'impression A4 du reçu */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #printable-receipt, #printable-receipt * {
+                visibility: visible;
+                color: #000 !important;
+                background: #fff !important;
+            }
+            #printable-receipt {
+                position: fixed;
+                left: 0;
+                top: 0;
+                width: 100%;
+                max-width: 100%;
+                padding: 20px;
+                margin: 0;
+                box-shadow: none !important;
+                border: none !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-cyan-500 selection:text-slate-950">
+
+    <!-- Toast Notification Container (Remplace alert()) -->
+    <div id="toast-container" class="fixed top-5 right-5 z-[100] flex flex-col gap-3 pointer-events-none"></div>
+
+    <!-- Barre de Navigation -->
+    <header class="fixed top-0 left-0 right-0 z-40 glass border-b border-white/10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+            <!-- Logo -->
+            <a href="#" onclick="switchView('shop')" class="flex items-center gap-3 group">
+                <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/25 group-hover:scale-105 transition-transform">
+                    <span class="font-display font-bold text-slate-950 text-xl tracking-tighter">KHT</span>
+                </div>
+                <div>
+                    <span class="font-display font-bold text-xl tracking-wider text-white block leading-none">BOUTIQUE KHT</span>
+                    <span class="text-[11px] uppercase tracking-[0.2em] text-cyan-400 font-semibold">Streetwear • Algérie</span>
+                </div>
+            </a>
+
+            <!-- Navigation Desktop -->
+            <nav class="hidden md:flex items-center gap-8">
+                <button onclick="switchView('shop')" id="nav-shop" class="text-sm font-semibold text-cyan-400 transition-colors hover:text-cyan-300">
+                    Collection 2026
+                </button>
+                <button onclick="openTrackModal()" class="text-sm font-semibold text-slate-300 transition-colors hover:text-cyan-400 flex items-center gap-2">
+                    <i class="fa-solid fa-truck-fast text-cyan-400"></i> Suivre ma commande
+                </button>
+            </nav>
+
+            <!-- Actions Droite -->
+            <div class="flex items-center gap-3">
+                <div id="sync-status-badge" class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full glass border border-amber-500/30 text-amber-300 text-xs font-semibold">
+                    <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                    <span>Mode Démo Local</span>
+                </div>
+                <button onclick="openTrackModal()" class="md:hidden p-2.5 rounded-xl glass text-slate-200 hover:text-cyan-400" title="Suivre ma commande">
+                    <i class="fa-solid fa-truck-fast"></i>
+                </button>
+                <button onclick="toggleCart(true)" class="relative flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 font-bold text-sm shadow-lg shadow-cyan-500/25 hover:brightness-110 transition-all active:scale-95">
+                    <i class="fa-solid fa-bag-shopping text-base"></i>
+                    <span class="hidden sm:inline">Panier</span>
+                    <span id="cart-badge" class="bg-slate-950 text-cyan-400 text-xs font-extrabold px-2 py-0.5 rounded-full">0</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- VUE PRINCIPALE : BOUTIQUE -->
+    <main id="view-shop" class="pt-20">
+        <!-- Hero Section avec Canvas 3D Three.js -->
+        <section class="relative min-h-[85vh] flex items-center overflow-hidden border-b border-white/10">
+            <!-- Arrière-plan 3D interactif -->
+            <div id="hero-3d-container" class="absolute inset-0 z-0 opacity-85 cursor-grab active:cursor-grabbing"></div>
+            <!-- Dégradés d'ambiance -->
+            <div class="absolute inset-0 bg-gradient-to-r from-[#050811] via-[#050811]/80 to-transparent z-10 pointer-events-none"></div>
+            <div class="absolute -bottom-32 -left-32 w-96 h-96 bg-cyan-500/20 rounded-full blur-[120px] pointer-events-none"></div>
+
+            <div class="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 grid lg:grid-cols-2 gap-12 items-center">
+                <div class="space-y-6">
+                    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full glass border border-cyan-500/30 text-cyan-400 text-xs font-bold uppercase tracking-wider">
+                        <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
+                        Nouvelle Capsule • Livraison 58 Wilayas
+                    </div>
+                    <h1 class="font-display text-4xl sm:text-6xl lg:text-7xl font-bold leading-[1.08] tracking-tight text-white">
+                        L'ÉLITE DU <br>
+                        <span class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-sky-400 to-blue-500">
+                            STREETWEAR 3D
+                        </span>
+                    </h1>
+                    <p class="text-slate-300 text-base sm:text-lg max-w-xl leading-relaxed">
+                        Découvrez les ensembles signature <strong class="text-white">BOUTIQUE KHT</strong>. Coupes oversize premium, tissus haute densité et paiement à la livraison partout en Algérie.
+                    </p>
+                    <div class="flex flex-wrap items-center gap-4 pt-2">
+                        <a href="#catalogue" class="px-7 py-4 rounded-2xl bg-gradient-to-r from-cyan-400 to-blue-600 text-slate-950 font-extrabold text-sm sm:text-base shadow-xl shadow-cyan-500/25 hover:scale-[1.02] transition-all flex items-center gap-2">
+                            Explorer la collection <i class="fa-solid fa-arrow-down"></i>
+                        </a>
+                        <button onclick="openTrackModal()" class="px-6 py-4 rounded-2xl glass hover:bg-white/10 text-white font-semibold text-sm sm:text-base transition-all flex items-center gap-2">
+                            <i class="fa-solid fa-magnifying-glass text-cyan-400"></i> Suivre un colis
+                        </button>
+                    </div>
+
+                    <!-- Garanties rapides -->
+                    <div class="grid grid-cols-3 gap-4 pt-6 border-t border-white/10 max-w-lg">
+                        <div>
+                            <p class="text-cyan-400 font-display font-bold text-xl">58 Wilayas</p>
+                            <p class="text-xs text-slate-400">Domicile & Stop Desk</p>
+                        </div>
+                        <div>
+                            <p class="text-cyan-400 font-display font-bold text-xl">0 DA Oran</p>
+                            <p class="text-xs text-slate-400">Livraison offerte</p>
+                        </div>
+                        <div>
+                            <p class="text-cyan-400 font-display font-bold text-xl">100% COD</p>
+                            <p class="text-xs text-slate-400">Paiement à la réception</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Carte flottante interactive sur le côté droit (Desktop) -->
+                <div class="hidden lg:flex justify-end pointer-events-none">
+                    <div class="glass-strong p-6 rounded-3xl max-w-xs border border-cyan-500/30 shadow-2xl animate-pulse">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-bold uppercase tracking-wider text-cyan-400">Aperçu 3D Interactif</span>
+                            <i class="fa-solid fa-cube text-cyan-400"></i>
+                        </div>
+                        <p class="text-xs text-slate-300 leading-relaxed">
+                            Faites glisser votre souris ou votre doigt sur l'arrière-plan pour faire pivoter la sculpture géométrique KHT en temps réel.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section Catalogue -->
+        <section id="catalogue" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
+            <div class="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-4 reveal">
+                <div>
+                    <span class="text-cyan-400 font-bold text-xs uppercase tracking-[0.2em]">Drop Exclusif</span>
+                    <h2 class="font-display text-3xl sm:text-4xl font-bold text-white mt-1">Nos Ensembles Signature</h2>
+                </div>
+                <p class="text-slate-400 text-sm max-w-md">
+                    Sélectionnez votre couleur et votre taille pour vérifier le stock disponible en direct avant de commander.
+                </p>
+            </div>
+
+            <!-- Grille Produits (Injectée dynamiquement par JS) -->
+            <div id="products-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+                <!-- Cartes générées par renderProducts() -->
+            </div>
+        </section>
+    </main>
+
+    <!-- PANIER LATÉRAL (DRAWER) & FORMULAIRE DE COMMANDE 58 WILAYAS -->
+    <div id="cart-overlay" onclick="toggleCart(false)" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden transition-opacity"></div>
+    <aside id="cart-drawer" class="fixed top-0 right-0 h-full w-full max-w-lg glass-strong z-50 transform translate-x-full transition-transform duration-300 flex flex-col border-l border-white/15">
+        <!-- Header Panier -->
+        <div class="p-6 border-b border-white/10 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <i class="fa-solid fa-bag-shopping text-cyan-400 text-xl"></i>
+                <h2 class="font-display text-xl font-bold text-white">Votre Panier & Commande</h2>
+            </div>
+            <button onclick="toggleCart(false)" class="w-9 h-9 rounded-xl glass hover:bg-white/10 flex items-center justify-center text-slate-300">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <!-- Contenu défilant : Articles + Formulaire -->
+        <div class="flex-1 overflow-y-auto p-6 space-y-6">
+            <!-- Liste des articles du panier -->
+            <div id="cart-items-container" class="space-y-3">
+                <!-- Articles injectés par JS -->
+            </div>
+
+            <!-- Formulaire Client 58 Wilayas (affiché si panier non vide) -->
+            <form id="checkout-form" onsubmit="submitOrder(event)" class="hidden space-y-4 pt-4 border-t border-white/10">
+                <h3 class="font-display font-bold text-base text-cyan-400 flex items-center gap-2">
+                    <i class="fa-solid fa-location-dot"></i> Informations de Livraison (Algérie)
+                </h3>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">Nom *</label>
+                        <input type="text" id="cust-lastname" required placeholder="Votre nom" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-white/15 text-sm text-white focus:border-cyan-400 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">Prénom *</label>
+                        <input type="text" id="cust-firstname" required placeholder="Votre prénom" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-white/15 text-sm text-white focus:border-cyan-400 outline-none">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Numéro de téléphone (05 / 06 / 07) *</label>
+                    <input type="tel" id="cust-phone" required pattern="^0[567][0-9]{8}$" maxlength="10" placeholder="Ex: +213" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-white/15 text-sm text-white focus:border-cyan-400 outline-none">
+                    <p class="text-[11px] text-slate-500 mt-1">Format requis : 10 chiffres commençant par 05, 06 ou 07.</p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">Wilaya (58 Wilayas) *</label>
+                        <select id="cust-wilaya" required onchange="updateShippingCalculation()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-white/15 text-sm text-white focus:border-cyan-400 outline-none">
+                            <option value="">-- Choisir la wilaya --</option>
+                            <!-- Options des 58 wilayas injectées par JS -->
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">Commune *</label>
+                        <input type="text" id="cust-commune" required placeholder="Ex: Bir El Djir, Hydra..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-white/15 text-sm text-white focus:border-cyan-400 outline-none">
+                    </div>
+                </div>
+
+                <!-- Mode de livraison -->
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1.5">Mode de livraison *</label>
+                    <div class="grid grid-cols-2 gap-3">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="delivery-type" value="domicile" checked onchange="updateShippingCalculation()" class="peer sr-only">
+                            <div class="p-3 rounded-xl glass border border-white/15 peer-checked:border-cyan-400 peer-checked:bg-cyan-500/10 text-center transition-all">
+                                <i class="fa-solid fa-house text-cyan-400 mb-1 block"></i>
+                                <span class="text-xs font-bold text-white block">À Domicile</span>
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="delivery-type" value="stopdesk" onchange="updateShippingCalculation()" class="peer sr-only">
+                            <div class="p-3 rounded-xl glass border border-white/15 peer-checked:border-cyan-400 peer-checked:bg-cyan-500/10 text-center transition-all">
+                                <i class="fa-solid fa-building text-blue-400 mb-1 block"></i>
+                                <span class="text-xs font-bold text-white block">Stop Desk (Bureau)</span>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Récapitulatif Financier -->
+                <div class="p-4 rounded-2xl bg-slate-900/90 border border-white/10 space-y-2 text-sm">
+                    <div class="flex justify-between text-slate-400">
+                        <span>Sous-total articles</span>
+                        <span id="summary-subtotal" class="font-semibold text-white">0 DA</span>
+                    </div>
+                    <div class="flex justify-between text-slate-400">
+                        <span>Frais de livraison</span>
+                        <span id="summary-shipping" class="font-semibold text-cyan-400">Sélectionnez une wilaya</span>
+                    </div>
+                    <div class="pt-2 border-t border-white/10 flex justify-between items-center text-base font-bold">
+                        <span class="text-white">Total à payer (COD)</span>
+                        <span id="summary-total" class="text-xl font-display text-cyan-400">0 DA</span>
+                    </div>
+                </div>
+
+                <button type="submit" id="btn-submit-order" class="w-full py-4 rounded-2xl bg-gradient-to-r from-cyan-400 to-blue-600 text-slate-950 font-extrabold text-base shadow-xl shadow-cyan-500/25 hover:brightness-110 transition-all flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-check-circle"></i> Confirmer ma commande
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <!-- MODALE REÇU OFFICIEL & NOTIFICATIONS WHATSAPP / SMS / IMPRESSION A4 -->
+    <div id="receipt-modal" class="fixed inset-0 bg-black/80 backdrop-blur-md z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
+        <div class="glass-strong max-w-2xl w-full rounded-3xl border border-cyan-500/30 p-6 sm:p-8 my-8 relative shadow-2xl">
+            <button onclick="closeReceiptModal()" class="no-print absolute top-5 right-5 w-9 h-9 rounded-xl glass hover:bg-white/10 flex items-center justify-center text-slate-300">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+
+            <!-- Zone Imprimable A4 -->
+            <div id="printable-receipt" class="space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/15 pb-5">
+                    <div>
+                        <div class="flex items-center gap-2.5">
+                            <span class="px-2.5 py-1 rounded-lg bg-cyan-500 text-slate-950 font-display font-bold text-sm">KHT</span>
+                            <h2 class="font-display text-2xl font-bold text-white">BOUTIQUE KHT</h2>
+                        </div>
+                        <p class="text-xs text-slate-400 mt-1">Bon de Commande Officiel • Paiement à la Livraison (COD)</p>
+                    </div>
+                    <div class="sm:text-right">
+                        <span class="text-xs uppercase text-slate-400 block">Numéro de suivi</span>
+                        <span id="rec-id" class="font-display text-xl font-bold text-cyan-400">KHT-2026-0000</span>
+                        <span id="rec-date" class="text-xs text-slate-400 block mt-0.5">07/12/2026</span>
+                    </div>
+                </div>
+
+                <!-- Coordonnées Client -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-2xl bg-white/5 border border-white/10 text-sm">
+                    <div>
+                        <p class="text-xs text-slate-400 uppercase font-semibold mb-1">Client</p>
+                        <p id="rec-client" class="font-bold text-white text-base">--</p>
+                        <p id="rec-phone" class="text-cyan-400 font-semibold mt-0.5">--</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-slate-400 uppercase font-semibold mb-1">Adresse de Livraison</p>
+                        <p id="rec-wilaya" class="font-bold text-white">--</p>
+                        <p id="rec-mode" class="text-xs text-slate-300 mt-0.5">--</p>
+                    </div>
+                </div>
+
+                <!-- Détail des articles -->
+                <div>
+                    <h4 class="text-xs uppercase font-bold text-slate-400 mb-2">Détail de la commande</h4>
+                    <div id="rec-items" class="divide-y divide-white/10 border-y border-white/10 text-sm">
+                        <!-- Injecté par JS -->
+                    </div>
+                </div>
+
+                <!-- Totaux -->
+                <div class="space-y-1.5 text-sm sm:w-72 sm:ml-auto">
+                    <div class="flex justify-between text-slate-400">
+                        <span>Sous-total :</span>
+                        <span id="rec-subtotal" class="text-white font-semibold">0 DA</span>
+                    </div>
+                    <div class="flex justify-between text-slate-400">
+                        <span>Livraison :</span>
+                        <span id="rec-shipping" class="text-white font-semibold">0 DA</span>
+                    </div>
+                    <div class="flex justify-between text-base font-bold pt-2 border-t border-white/15">
+                        <span class="text-white">Net à payer :</span>
+                        <span id="rec-total" class="text-cyan-400 font-display text-lg">0 DA</span>
+                    </div>
+                </div>
+
+                <div class="text-center text-xs text-slate-400 pt-3 border-t border-white/10">
+                    Merci pour votre confiance ! Conservez votre numéro <strong id="rec-id-footer" class="text-white"></strong> pour suivre l'acheminement de votre colis.
+                </div>
+            </div>
+
+            <!-- Boutons d'actions (Imprimer + WhatsApp + SMS) -->
+            <div class="no-print mt-6 pt-5 border-t border-white/10 grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <button onclick="window.print()" class="py-3 px-4 rounded-xl bg-white text-slate-950 font-bold text-sm hover:bg-slate-200 transition-all flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-print"></i> Imprimer / PDF (A4)
+                </button>
+                <a id="btn-whatsapp-vendor" href="#" target="_blank" class="py-3 px-4 rounded-xl bg-emerald-500 text-slate-950 font-bold text-sm hover:bg-emerald-400 transition-all flex items-center justify-center gap-2">
+                    <i class="fa-brands fa-whatsapp text-lg"></i> Envoyer WhatsApp
+                </a>
+                <a id="btn-sms-vendor" href="#" class="py-3 px-4 rounded-xl bg-blue-600 text-white font-bold text-sm hover:bg-blue-500 transition-all flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-comment-sms text-lg"></i> Envoyer SMS
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE SUIVI DE COMMANDE (ORDER TRACKING) -->
+    <div id="track-modal" class="fixed inset-0 bg-black/80 backdrop-blur-md z-50 hidden flex items-center justify-center p-4">
+        <div class="glass-strong max-w-xl w-full rounded-3xl border border-cyan-500/30 p-6 sm:p-8 relative shadow-2xl">
+            <button onclick="closeTrackModal()" class="absolute top-5 right-5 w-9 h-9 rounded-xl glass hover:bg-white/10 flex items-center justify-center text-slate-300">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+
+            <div class="flex items-center gap-3 mb-2">
+                <div class="w-10 h-10 rounded-xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center">
+                    <i class="fa-solid fa-truck-fast text-lg"></i>
+                </div>
+                <div>
+                    <h2 class="font-display text-2xl font-bold text-white">Suivre ma commande</h2>
+                    <p class="text-xs text-slate-400">Entrez votre numéro de commande ou téléphone</p>
+                </div>
+            </div>
+
+            <form onsubmit="searchOrderTracking(event)" class="flex gap-2 mt-5">
+                <input type="text" id="track-input" required placeholder="Ex: KHT-2026-1001 ou +213..." class="flex-1 px-4 py-3 rounded-xl bg-slate-900/90 border border-white/15 text-sm text-white focus:border-cyan-400 outline-none">
+                <button type="submit" class="px-5 py-3 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-600 text-slate-950 font-bold text-sm hover:brightness-110">
+                    Rechercher
+                </button>
+            </form>
+
+            <p class="text-[11px] text-slate-500 mt-2">Astuce démo : essayez <button type="button" onclick="document.getElementById('track-input').value='KHT-2026-1001'; searchOrderTracking(event);" class="text-cyan-400 underline">KHT-2026-1001</button></p>
+
+            <!-- Résultat du suivi -->
+            <div id="track-result" class="hidden mt-6 pt-6 border-t border-white/10 space-y-5">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <span id="trk-id" class="font-display font-bold text-lg text-cyan-400"></span>
+                        <p id="trk-client" class="text-sm text-white font-semibold"></p>
+                        <p id="trk-wilaya" class="text-xs text-slate-400"></p>
+                    </div>
+                    <span id="trk-total" class="px-3 py-1 rounded-lg bg-white/10 font-bold text-sm text-white"></span>
+                </div>
+
+                <!-- Barre de progression 5 étapes -->
+                <div id="trk-steps" class="space-y-3 pt-2">
+                    <!-- Étapes injectées par JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="border-t border-white/10 py-10 mt-12 glass">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-400">
+            <div class="flex items-center gap-2">
+                <span class="font-display font-bold text-white">BOUTIQUE KHT</span>
+                <span>• © 2026 Tous droits réservés.</span>
+            </div>
+            <div class="flex items-center gap-5">
+                <a href="https://wa.me/213558438941" target="_blank" class="hover:text-cyan-400 transition-colors flex items-center gap-1.5">
+                    <i class="fa-brands fa-whatsapp text-emerald-400"></i> 0558 43 89 41
+                </a>
+                <span>Oran • Livraison 58 Wilayas</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- LOGIQUE APPLICATION, SUPABASE REALTIME + STORAGE & THREE.JS -->
+    <script>
+        // ==========================================
+        // 0. CONFIGURATION SUPABASE (PRÉ-CONFIGURÉE POUR PUBLICATION EN LIGNE)
+        // ==========================================
+        const DEFAULT_SUPABASE_URL = "https://aylngojupizndixkzjkl.supabase.co";
+        const DEFAULT_SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF5bG5nb2p1cGl6bmRpeGt6amtsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2MzI0NDEsImV4cCI6MjExMjIwODQ0MX0.oCsNGNrc-_P46TRuE4YwxWFoG9fuR2e01kdLOu8wXoI";
+
+        // ==========================================
+        // 1. DONNÉES DES 58 WILAYAS D'ALGÉRIE & TARIFS
+        // ==========================================
+        const WILAYAS_ALGERIA = [
+            { code: "01", name: "Adrar", zone: "sud" },
+            { code: "02", name: "Chlef", zone: "nord" },
+            { code: "03", name: "Laghouat", zone: "plateaux" },
+            { code: "04", name: "Oum El Bouaghi", zone: "plateaux" },
+            { code: "05", name: "Batna", zone: "plateaux" },
+            { code: "06", name: "Béjaïa", zone: "nord" },
+            { code: "07", name: "Biskra", zone: "plateaux" },
+            { code: "08", name: "Béchar", zone: "sud" },
+            { code: "09", name: "Blida", zone: "nord" },
+            { code: "10", name: "Bouira", zone: "nord" },
+            { code: "11", name: "Tamanrasset", zone: "sud" },
+            { code: "12", name: "Tébessa", zone: "plateaux" },
+            { code: "13", name: "Tlemcen", zone: "nord" },
+            { code: "14", name: "Tiaret", zone: "plateaux" },
+            { code: "15", name: "Tizi Ouzou", zone: "nord" },
+            { code: "16", name: "Alger", zone: "nord" },
+            { code: "17", name: "Djelfa", zone: "plateaux" },
+            { code: "18", name: "Jijel", zone: "nord" },
+            { code: "19", name: "Sétif", zone: "plateaux" },
+            { code: "20", name: "Saïda", zone: "plateaux" },
+            { code: "21", name: "Skikda", zone: "nord" },
+            { code: "22", name: "Sidi Bel Abbès", zone: "nord" },
+            { code: "23", name: "Annaba", zone: "plateaux" },
+            { code: "24", name: "Guelma", zone: "plateaux" },
+            { code: "25", name: "Constantine", zone: "plateaux" },
+            { code: "26", name: "Médéa", zone: "nord" },
+            { code: "27", name: "Mostaganem", zone: "nord" },
+            { code: "28", name: "M'Sila", zone: "plateaux" },
+            { code: "29", name: "Mascara", zone: "nord" },
+            { code: "30", name: "Ouargla", zone: "sud" },
+            { code: "31", name: "Oran", zone: "oran" },
+            { code: "32", name: "El Bayadh", zone: "plateaux" },
+            { code: "33", name: "Illizi", zone: "sud" },
+            { code: "34", name: "Bordj Bou Arréridj", zone: "plateaux" },
+            { code: "35", name: "Boumerdès", zone: "nord" },
+            { code: "36", name: "El Tarf", zone: "plateaux" },
+            { code: "37", name: "Tindouf", zone: "sud" },
+            { code: "38", name: "Tissemsilt", zone: "plateaux" },
+            { code: "39", name: "El Oued", zone: "sud" },
+            { code: "40", name: "Khenchela", zone: "plateaux" },
+            { code: "41", name: "Souk Ahras", zone: "plateaux" },
+            { code: "42", name: "Tipaza", zone: "nord" },
+            { code: "43", name: "Mila", zone: "plateaux" },
+            { code: "44", name: "Aïn Defla", zone: "nord" },
+            { code: "45", name: "Naâma", zone: "plateaux" },
+            { code: "46", name: "Aïn Témouchent", zone: "nord" },
+            { code: "47", name: "Ghardaïa", zone: "sud" },
+            { code: "48", name: "Relizane", zone: "nord" },
+            { code: "49", name: "Timimoun", zone: "sud" },
+            { code: "50", name: "Bordj Badji Mokhtar", zone: "sud" },
+            { code: "51", name: "Ouled Djellal", zone: "plateaux" },
+            { code: "52", name: "Béni Abbès", zone: "sud" },
+            { code: "53", name: "In Salah", zone: "sud" },
+            { code: "54", name: "In Guezzam", zone: "sud" },
+            { code: "55", name: "Touggourt", zone: "sud" },
+            { code: "56", name: "Djanet", zone: "sud" },
+            { code: "57", name: "El M'Ghair", zone: "sud" },
+            { code: "58", name: "El Meniaa", zone: "sud" }
+        ];
+
+        const SHIPPING_RATES = {
+            oran: { domicile: 0, stopdesk: 0 },
+            nord: { domicile: 500, stopdesk: 350 },
+            plateaux: { domicile: 700, stopdesk: 450 },
+            sud: { domicile: 1000, stopdesk: 700 }
+        };
+
+        // ==========================================
+        // 2. CATALOGUE INITIAL (4 ENSEMBLES KHT)
+        // ==========================================
+        const DEFAULT_PRODUCTS = [
+            {
+                id: "prod-1",
+                name: "Ensemble Streetwear Signature",
+                subtitle: "Coupe Oversize • Molleton 420g",
+                price: 5800,
+                badge: "Best-Seller",
+                image_url: "",
+                colors: [
+                    { name: "Bleu Ciel", hex: "#38bdf8", stock: { S: 4, M: 6, L: 5, XL: 2 } },
+                    { name: "Noir Profond", hex: "#0f172a", stock: { S: 2, M: 3, L: 0, XL: 1 } }
+                ]
+            },
+            {
+                id: "prod-2",
+                name: "Ensemble Urban Tech",
+                subtitle: "Tissu Technique Déperlant • Zips Étanches",
+                price: 6200,
+                badge: "Nouveau",
+                image_url: "",
+                colors: [
+                    { name: "Bleu Nuit", hex: "#1e3a8a", stock: { S: 3, M: 5, L: 4, XL: 3 } },
+                    { name: "Gris Anthracite", hex: "#334155", stock: { S: 1, M: 2, L: 2, XL: 0 } }
+                ]
+            },
+            {
+                id: "prod-3",
+                name: "Ensemble Minimalist Fleece",
+                subtitle: "Coton Bio Brossé • Broderie 3D",
+                price: 5400,
+                badge: "Confort",
+                image_url: "",
+                colors: [
+                    { name: "Gris Chiné", hex: "#94a3b8", stock: { S: 5, M: 4, L: 3, XL: 2 } },
+                    { name: "Bleu Ciel", hex: "#38bdf8", stock: { S: 0, M: 2, L: 1, XL: 1 } }
+                ]
+            },
+            {
+                id: "prod-4",
+                name: "Ensemble Essential Edition",
+                subtitle: "Édition Limitée • Finition Luxe",
+                price: 5600,
+                badge: "Édition Limitée",
+                image_url: "",
+                colors: [
+                    { name: "Blanc Pur", hex: "#f8fafc", stock: { S: 2, M: 4, L: 3, XL: 1 } },
+                    { name: "Noir", hex: "#090d16", stock: { S: 3, M: 3, L: 2, XL: 2 } }
+                ]
+            }
+        ];
+
+        const DEFAULT_ORDERS = [
+            {
+                id: "KHT-2026-1001",
+                date: "07/12/2026 08:45",
+                firstName: "Yacine",
+                lastName: "Benali",
+                phone: "0558418943",
+                wilayaCode: "31",
+                wilayaName: "Oran",
+                commune: "Bir El Djir",
+                deliveryType: "domicile",
+                items: [
+                    { name: "Ensemble Streetwear Signature", color: "Bleu Ciel", size: "L", qty: 1, price: 5800 }
+                ],
+                subtotal: 5800,
+                shipping: 0,
+                total: 5800,
+                status: 2 // 0: En attente, 1: Confirmée, 2: En préparation, 3: Expédiée, 4: Livrée
+            }
+        ];
+
+        // État global de l'application
+        let products = [];
+        let orders = [];
+        let cart = [];
+        let selectedOptions = {}; // { prodId: { colorIdx: 0, size: 'M' } }
+        let supabaseClient = null;
+        let realtimeChannel = null;
+        let pollingIntervalId = null;
+
+        // Détecte si l'environnement restreint les WebSockets (ex: aperçu sandboxé)
+        function isWebSocketRestrictedEnv() {
+            try {
+                if (typeof WebSocket === 'undefined') return true;
+                if (window.location && (window.location.protocol === 'about:' || window.location.protocol === 'blob:' || window.location.protocol === 'data:')) {
+                    return true;
+                }
+                return false;
+            } catch {
+                return true;
+            }
+        }
+
+        async function refreshSupabaseData() {
+            if (!supabaseClient) return;
+            try {
+                const { data: prodData, error: prodErr } = await supabaseClient
+                    .from('products')
+                    .select('*')
+                    .order('created_at', { ascending: true });
+
+                if (!prodErr && prodData) {
+                    if (prodData.length === 0) {
+                        for (const p of DEFAULT_PRODUCTS) {
+                            await supabaseClient.from('products').upsert(p);
+                        }
+                        products = JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
+                    } else {
+                        products = prodData;
+                    }
+                    initProductSelections();
+                    renderProducts();
+                }
+
+                const { data: ordData, error: ordErr } = await supabaseClient
+                    .from('orders')
+                    .select('*')
+                    .order('created_at', { ascending: false });
+
+                if (!ordErr && ordData && ordData.length > 0) {
+                    orders = ordData;
+                }
+
+                renderAdminDashboard();
+            } catch (err) {
+                console.warn("Actualisation Supabase en arrière-plan ignorée :", err);
+            }
+        }
+
+        // ==========================================
+        // 3. INITIALISATION SUPABASE REALTIME & STORAGE (AVEC FALLBACK LOCAL)
+        // ==========================================
+        function getSupabaseCredentials() {
+            const url = (DEFAULT_SUPABASE_URL || localStorage.getItem('kht_sb_url') || '').trim();
+            const key = (DEFAULT_SUPABASE_ANON_KEY || localStorage.getItem('kht_sb_key') || '').trim();
+            return { url, key };
+        }
+
+        function updateSyncStatusBadge(isLive, modeLabel = "Supabase Live • Synchronisé") {
+            const badge = document.getElementById('sync-status-badge');
+            if (!badge) return;
+            if (isLive) {
+                badge.className = "hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full glass border border-emerald-500/40 text-emerald-300 text-xs font-semibold";
+                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span><span>${modeLabel}</span>`;
+            } else {
+                badge.className = "hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full glass border border-amber-500/30 text-amber-300 text-xs font-semibold";
+                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span><span>Mode Démo Local</span>`;
+            }
+        }
+
+        async function initDataStore() {
+            const { url, key } = getSupabaseCredentials();
+            const urlInput = document.getElementById('sb-url-input');
+            const keyInput = document.getElementById('sb-key-input');
+            if (urlInput && url) urlInput.value = url;
+            if (keyInput && key) keyInput.value = key;
+
+            if (pollingIntervalId) {
+                clearInterval(pollingIntervalId);
+                pollingIntervalId = null;
+            }
+
+            if (url && key && window.supabase) {
+                try {
+                    const wsRestricted = isWebSocketRestrictedEnv();
+                    supabaseClient = window.supabase.createClient(url, key, {
+                        realtime: {
+                            // Désactive la reconnexion automatique WebSocket si l'environnement l'interdit
+                            params: { eventsPerSecond: 10 },
+                            timeout: 10000
+                        }
+                    });
+
+                    // Test de connexion REST (HTTP) sur la table products
+                    const { data: prodData, error: prodErr } = await supabaseClient
+                        .from('products')
+                        .select('*')
+                        .order('created_at', { ascending: true });
+
+                    if (prodErr) throw prodErr;
+
+                    if (!prodData || prodData.length === 0) {
+                        for (const p of DEFAULT_PRODUCTS) {
+                            await supabaseClient.from('products').upsert(p);
+                        }
+                        products = JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
+                    } else {
+                        products = prodData;
+                    }
+
+                    const { data: ordData, error: ordErr } = await supabaseClient
+                        .from('orders')
+                        .select('*')
+                        .order('created_at', { ascending: false });
+
+                    if (!ordErr && ordData && ordData.length > 0) {
+                        orders = ordData;
+                    }
+
+                    if (!wsRestricted) {
+                        try {
+                            if (realtimeChannel) {
+                                supabaseClient.removeChannel(realtimeChannel);
+                            }
+                            realtimeChannel = supabaseClient
+                                .channel('kht-live-sync')
+                                .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, () => {
+                                    refreshSupabaseData();
+                                })
+                                .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => {
+                                    refreshSupabaseData();
+                                })
+                                .subscribe((status, err) => {
+                                    if (err || status === 'CHANNEL_ERROR') {
+                                        // Repli silencieux sur synchronisation HTTP régulière
+                                        if (!pollingIntervalId) {
+                                            pollingIntervalId = setInterval(refreshSupabaseData, 8000);
+                                        }
+                                    }
+                                });
+                            updateSyncStatusBadge(true, "Supabase Live • Synchronisé");
+                        } catch {
+                            pollingIntervalId = setInterval(refreshSupabaseData, 8000);
+                            updateSyncStatusBadge(true, "Supabase Cloud • Sync Auto");
+                        }
+                    } else {
+                        // Environnement sans WebSocket autorisé : synchronisation HTTP périodique
+                        pollingIntervalId = setInterval(refreshSupabaseData, 8000);
+                        updateSyncStatusBadge(true, "Supabase Cloud • Sync Auto");
+                    }
+
+                    initProductSelections();
+                    renderProducts();
+                    return;
+                } catch (err) {
+                    console.warn("Supabase non prêt ou tables manquantes, bascule locale :", err);
+                    supabaseClient = null;
+                    updateSyncStatusBadge(false);
+                }
+            }
+
+            loadFromLocalFallback();
+        }
+
+        function loadFromLocalFallback() {
+            updateSyncStatusBadge(false);
+            try {
+                const savedP = localStorage.getItem('kht_products_v1');
+                const savedO = localStorage.getItem('kht_orders_v1');
+                products = savedP ? JSON.parse(savedP) : JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
+                orders = savedO ? JSON.parse(savedO) : JSON.parse(JSON.stringify(DEFAULT_ORDERS));
+            } catch {
+                products = JSON.parse(JSON.stringify(DEFAULT_PRODUCTS));
+                orders = JSON.parse(JSON.stringify(DEFAULT_ORDERS));
+            }
+            initProductSelections();
+            renderProducts();
+        }
+
+        async function saveProductData(product) {
+            if (supabaseClient) {
+                const { error } = await supabaseClient.from('products').upsert(product);
+                if (error) {
+                    console.error("Erreur Supabase saveProduct:", error);
+                    showToast("Erreur sauvegarde Supabase : " + error.message, "error");
+                    return;
+                }
+            }
+            const idx = products.findIndex(p => p.id === product.id);
+            if (idx >= 0) products[idx] = product;
+            else products.push(product);
+            try { localStorage.setItem('kht_products_v1', JSON.stringify(products)); } catch {}
+            initProductSelections();
+            renderProducts();
+        }
+
+        async function saveOrderData(order) {
+            if (supabaseClient) {
+                const { error } = await supabaseClient.from('orders').upsert(order);
+                if (error) {
+                    console.error("Erreur Supabase saveOrder:", error);
+                }
+            }
+            const idx = orders.findIndex(o => o.id === order.id);
+            if (idx >= 0) orders[idx] = order;
+            else orders.unshift(order);
+            try { localStorage.setItem('kht_orders_v1', JSON.stringify(orders)); } catch {}
+        }
+
+        // ==========================================
+        // 4. RENDU CATALOGUE & VISUELS (PHOTO UPLOADÉE OU SVG 3D)
+        // ==========================================
+        function initProductSelections() {
+            products.forEach(p => {
+                if (!selectedOptions[p.id]) {
+                    selectedOptions[p.id] = { colorIdx: 0, size: 'M' };
+                }
+            });
+        }
+
+        // Génère un visuel SVG haute définition d'ensemble streetwear si aucune photo n'est définie
+        function getTracksuitSVG(hexColor, name) {
+            const isLight = hexColor.toLowerCase() === '#f8fafc' || hexColor.toLowerCase() === '#ffffff';
+            const strokeColor = isLight ? '#94a3b8' : 'rgba(255,255,255,0.22)';
+            const logoColor = isLight ? '#0f172a' : '#00e5ff';
+
+            return `
+            <svg viewBox="0 0 260 280" class="w-full h-56 drop-shadow-[0_18px_25px_rgba(0,0,0,0.65)] transition-transform duration-500 group-hover:scale-105">
+                <defs>
+                    <linearGradient id="grad-${hexColor.replace('#','')}" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="${hexColor}" stop-opacity="1"/>
+                        <stop offset="100%" stop-color="#050811" stop-opacity="0.45"/>
+                    </linearGradient>
+                </defs>
+                <!-- Hoodie / Sweatshirt Oversize -->
+                <path d="M85 35 Q130 50 175 35 L225 65 L205 125 L182 110 L182 155 L78 155 L78 110 L55 125 L35 65 Z"
+                      fill="url(#grad-${hexColor.replace('#','')})" stroke="${strokeColor}" stroke-width="2" stroke-linejoin="round"/>
+                <!-- Capuche -->
+                <path d="M98 35 Q130 12 162 35 Q130 55 98 35 Z" fill="${hexColor}" stroke="${strokeColor}" stroke-width="1.5"/>
+                <!-- Logo KHT poitrine -->
+                <text x="148" y="82" fill="${logoColor}" font-family="Space Grotesk, sans-serif" font-weight="bold" font-size="11" letter-spacing="1">KHT</text>
+                <!-- Poche Kangourou -->
+                <path d="M98 115 L162 115 L170 148 L90 148 Z" fill="rgba(0,0,0,0.18)" stroke="${strokeColor}" stroke-width="1"/>
+                <!-- Jogging / Pantalon Cargo -->
+                <path d="M84 162 L176 162 L188 262 L145 262 L130 202 L115 262 L72 262 Z"
+                      fill="url(#grad-${hexColor.replace('#','')})" stroke="${strokeColor}" stroke-width="2" stroke-linejoin="round"/>
+                <!-- Bandes techniques latérales -->
+                <line x1="82" y1="175" x2="75" y2="250" stroke="${logoColor}" stroke-width="2" stroke-opacity="0.6"/>
+                <line x1="178" y1="175" x2="185" y2="250" stroke="${logoColor}" stroke-width="2" stroke-opacity="0.6"/>
+            </svg>`;
+        }
+
+        function renderProductVisual(prod, activeColor) {
+            if (prod.image_url && prod.image_url.trim() !== "") {
+                return `
+                <img src="${prod.image_url}" alt="${prod.name}"
+                     onerror="this.style.display='none'; this.nextElementSibling.style.display='block';"
+                     class="w-full h-56 object-cover rounded-xl shadow-lg transition-transform duration-500 group-hover:scale-105">
+                <div style="display:none;" class="w-full">${getTracksuitSVG(activeColor.hex, prod.name)}</div>`;
+            }
+            return getTracksuitSVG(activeColor.hex, prod.name);
+        }
+
+        window.renderProducts = function() {
+            const grid = document.getElementById('products-grid');
+            if (!grid) return;
+
+            grid.innerHTML = products.map(prod => {
+                const sel = selectedOptions[prod.id] || { colorIdx: 0, size: 'M' };
+                const activeColor = prod.colors[sel.colorIdx] || prod.colors[0];
+                const currentStock = activeColor.stock[sel.size] ?? 0;
+
+                let stockBadge = `<span class="text-xs font-semibold text-emerald-400"><i class="fa-solid fa-circle text-[8px] mr-1"></i> En stock (${currentStock})</span>`;
+                if (currentStock === 0) {
+                    stockBadge = `<span class="text-xs font-semibold text-rose-400"><i class="fa-solid fa-circle-xmark mr-1"></i> Rupture de stock</span>`;
+                } else if (currentStock <= 2) {
+                    stockBadge = `<span class="text-xs font-semibold text-amber-400"><i class="fa-solid fa-fire mr-1"></i> Stock faible (${currentStock} restants)</span>`;
+                }
+
+                return `
+                <div class="product-card-3d glass rounded-3xl p-5 flex flex-col justify-between relative group" onmousemove="handleCardTilt(event, this)" onmouseleave="resetCardTilt(this)">
+                    <div>
+                        <!-- Badge haut -->
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-500/30 text-cyan-400 text-[11px] font-bold uppercase tracking-wider">
+                                ${prod.badge || 'Collection KHT'}
+                            </span>
+                            ${stockBadge}
+                        </div>
+
+                        <!-- Visuel 3D ou Photo Uploadée -->
+                        <div class="product-inner-3d relative rounded-2xl bg-gradient-to-b from-white/[0.04] to-transparent p-3 flex items-center justify-center mb-4 overflow-hidden">
+                            ${renderProductVisual(prod, activeColor)}
+                        </div>
+
+                        <!-- Infos -->
+                        <h3 class="font-display text-lg font-bold text-white leading-snug">${prod.name}</h3>
+                        <p class="text-xs text-slate-400 mt-0.5">${prod.subtitle || 'Ensemble Premium'}</p>
+                        <p class="font-display text-2xl font-extrabold text-cyan-400 mt-2">${prod.price.toLocaleString('fr-DZ')} DA</p>
+                    </div>
+
+                    <div class="mt-4 pt-4 border-t border-white/10 space-y-3">
+                        <!-- Sélecteur de couleur -->
+                        <div>
+                            <div class="flex justify-between text-xs mb-1.5">
+                                <span class="text-slate-400">Couleur :</span>
+                                <span class="font-semibold text-white">${activeColor.name}</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                ${prod.colors.map((c, idx) => `
+                                    <button type="button" onclick="selectProductColor('${prod.id}', ${idx})"
+                                        style="background-color: ${c.hex}"
+                                        class="w-7 h-7 rounded-full border-2 transition-transform ${idx === sel.colorIdx ? 'border-cyan-400 scale-110 ring-2 ring-cyan-400/40' : 'border-white/30 hover:scale-105'}"
+                                        title="${c.name}">
+                                    </button>
+                                `).join('')}
+                            </div>
+                        </div>
+
+                        <!-- Sélecteur de taille -->
+                        <div>
+                            <span class="text-xs text-slate-400 block mb-1.5">Taille :</span>
+                            <div class="grid grid-cols-4 gap-2">
+                                ${['S', 'M', 'L', 'XL'].map(sz => {
+                                    const qty = activeColor.stock[sz] ?? 0;
+                                    const isSelected = sel.size === sz;
+                                    const isOut = qty === 0;
+                                    return `
+                                    <button type="button" onclick="selectProductSize('${prod.id}', '${sz}')"
+                                        class="py-1.5 rounded-xl text-xs font-bold border transition-all ${
+                                            isSelected
+                                                ? 'bg-cyan-500 text-slate-950 border-cyan-400'
+                                                : isOut
+                                                    ? 'bg-white/5 text-slate-600 border-white/5 line-through cursor-pointer'
+                                                    : 'glass text-slate-200 border-white/15 hover:border-cyan-400/50'
+                                        }">
+                                        ${sz}
+                                    </button>`;
+                                }).join('')}
+                            </div>
+                        </div>
+
+                        <!-- Bouton Ajouter au Panier -->
+                        <button type="button" onclick="addToCart('${prod.id}')" ${currentStock === 0 ? 'disabled' : ''}
+                            class="w-full py-3 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 ${
+                                currentStock === 0
+                                    ? 'bg-slate-800 text-slate-500 cursor-not-allowed'
+                                    : 'bg-gradient-to-r from-cyan-400 to-blue-600 text-slate-950 hover:brightness-110 shadow-lg shadow-cyan-500/20 active:scale-95'
+                            }">
+                            <i class="fa-solid ${currentStock === 0 ? 'fa-ban' : 'fa-cart-plus'}"></i>
+                            ${currentStock === 0 ? 'Indisponible' : 'Ajouter au panier'}
+                        </button>
+                    </div>
+                </div>`;
+            }).join('');
+        };
+
+        window.selectProductColor = function(prodId, colorIdx) {
+            selectedOptions[prodId].colorIdx = colorIdx;
+            renderProducts();
+        };
+
+        window.selectProductSize = function(prodId, size) {
+            selectedOptions[prodId].size = size;
+            renderProducts();
+        };
+
+        // ==========================================
+        // 5. PANIER & CALCUL FRAIS DE LIVRAISON 58 WILAYAS
+        // ==========================================
+        function populateWilayasSelect() {
+            const select = document.getElementById('cust-wilaya');
+            WILAYAS_ALGERIA.forEach(w => {
+                const opt = document.createElement('option');
+                opt.value = w.code;
+                opt.textContent = `${w.code} - ${w.name}`;
+                select.appendChild(opt);
+            });
+        }
+
+        window.addToCart = function(prodId) {
+            const prod = products.find(p => p.id === prodId);
+            if (!prod) return;
+            const sel = selectedOptions[prodId];
+            const colorObj = prod.colors[sel.colorIdx];
+            const maxStock = colorObj.stock[sel.size] ?? 0;
+
+            if (maxStock <= 0) {
+                showToast("Cette taille est en rupture de stock.", "error");
+                return;
+            }
+
+            const existing = cart.find(item => item.prodId === prodId && item.color === colorObj.name && item.size === sel.size);
+            if (existing) {
+                if (existing.qty + 1 > maxStock) {
+                    showToast(`Stock maximum atteint (${maxStock} disponibles).`, "error");
+                    return;
+                }
+                existing.qty += 1;
+            } else {
+                cart.push({
+                    prodId: prod.id,
+                    name: prod.name,
+                    color: colorObj.name,
+                    hex: colorObj.hex,
+                    size: sel.size,
+                    price: prod.price,
+                    qty: 1
+                });
+            }
+
+            updateCartUI();
+            toggleCart(true);
+            showToast(`${prod.name} (${sel.size}) ajouté au panier !`, "success");
+        };
+
+        window.updateCartQty = function(index, delta) {
+            const item = cart[index];
+            if (!item) return;
+            const prod = products.find(p => p.id === item.prodId);
+            const colorObj = prod?.colors.find(c => c.name === item.color);
+            const maxStock = colorObj ? (colorObj.stock[item.size] ?? 99) : 99;
+
+            const newQty = item.qty + delta;
+            if (newQty <= 0) {
+                cart.splice(index, 1);
+            } else if (newQty > maxStock) {
+                showToast(`Seulement ${maxStock} en stock.`, "error");
+                return;
+            } else {
+                item.qty = newQty;
+            }
+            updateCartUI();
+        };
+
+        function updateCartUI() {
+            const totalItems = cart.reduce((acc, i) => acc + i.qty, 0);
+            document.getElementById('cart-badge').textContent = totalItems;
+
+            const container = document.getElementById('cart-items-container');
+            const form = document.getElementById('checkout-form');
+
+            if (cart.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-12 space-y-3">
+                        <div class="w-16 h-16 rounded-2xl glass flex items-center justify-center mx-auto text-slate-500 text-2xl">
+                            <i class="fa-solid fa-bag-shopping"></i>
+                        </div>
+                        <p class="text-slate-400 text-sm">Votre panier est vide pour le moment.</p>
+                    </div>`;
+                form.classList.add('hidden');
+            } else {
+                form.classList.remove('hidden');
+                container.innerHTML = cart.map((item, idx) => `
+                    <div class="p-3.5 rounded-2xl glass border border-white/10 flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <span class="w-8 h-8 rounded-xl border border-white/20 flex-shrink-0" style="background-color: ${item.hex}"></span>
+                            <div>
+                                <h4 class="text-sm font-bold text-white leading-tight">${item.name}</h4>
+                                <p class="text-xs text-slate-400">${item.color} • Taille <strong class="text-cyan-400">${item.size}</strong></p>
+                                <p class="text-xs font-bold text-white mt-0.5">${(item.price * item.qty).toLocaleString('fr-DZ')} DA</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 bg-slate-900 rounded-xl p-1 border border-white/10">
+                            <button type="button" onclick="updateCartQty(${idx}, -1)" class="w-7 h-7 rounded-lg hover:bg-white/10 text-slate-300 text-xs font-bold">-</button>
+                            <span class="text-xs font-bold text-white w-5 text-center">${item.qty}</span>
+                            <button type="button" onclick="updateCartQty(${idx}, 1)" class="w-7 h-7 rounded-lg hover:bg-white/10 text-slate-300 text-xs font-bold">+</button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+            updateShippingCalculation();
+        }
+
+        window.updateShippingCalculation = function() {
+            const subtotal = cart.reduce((acc, i) => acc + (i.price * i.qty), 0);
+            const wilayaCode = document.getElementById('cust-wilaya').value;
+            const deliveryType = document.querySelector('input[name="delivery-type"]:checked')?.value || 'domicile';
+
+            document.getElementById('summary-subtotal').textContent = `${subtotal.toLocaleString('fr-DZ')} DA`;
+
+            let shipping = 0;
+            if (!wilayaCode) {
+                document.getElementById('summary-shipping').textContent = "Choisir wilaya";
+                document.getElementById('summary-total').textContent = `${subtotal.toLocaleString('fr-DZ')} DA`;
+                return { subtotal, shipping: 0, total: subtotal };
+            }
+
+            const wilayaObj = WILAYAS_ALGERIA.find(w => w.code === wilayaCode);
+            shipping = SHIPPING_RATES[wilayaObj.zone][deliveryType];
+
+            document.getElementById('summary-shipping').textContent = shipping === 0 ? "GRATUIT (0 DA)" : `${shipping.toLocaleString('fr-DZ')} DA`;
+            const total = subtotal + shipping;
+            document.getElementById('summary-total').textContent = `${total.toLocaleString('fr-DZ')} DA`;
+
+            return { subtotal, shipping, total };
+        };
+
+        window.toggleCart = function(open) {
+            const drawer = document.getElementById('cart-drawer');
+            const overlay = document.getElementById('cart-overlay');
+            if (open) {
+                overlay.classList.remove('hidden');
+                drawer.classList.remove('translate-x-full');
+            } else {
+                overlay.classList.add('hidden');
+                drawer.classList.add('translate-x-full');
+            }
+        };
+
+        // ==========================================
+        // 6. VALIDATION COMMANDE, STOCK, FORMSPREE & REÇU
+        // ==========================================
+        window.submitOrder = async function(e) {
+            e.preventDefault();
+            if (cart.length === 0) return;
+
+            const btn = document.getElementById('btn-submit-order');
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Traitement en cours...`;
+
+            const lastName = document.getElementById('cust-lastname').value.trim();
+            const firstName = document.getElementById('cust-firstname').value.trim();
+            const phone = document.getElementById('cust-phone').value.trim();
+            const wilayaCode = document.getElementById('cust-wilaya').value;
+            const commune = document.getElementById('cust-commune').value.trim();
+            const deliveryType = document.querySelector('input[name="delivery-type"]:checked').value;
+
+            const wilayaObj = WILAYAS_ALGERIA.find(w => w.code === wilayaCode);
+            const { subtotal, shipping, total } = updateShippingCalculation();
+
+            const randomNum = Math.floor(1000 + Math.random() * 9000);
+            const orderId = `KHT-2026-${randomNum}`;
+            const nowStr = new Date().toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
+
+            const newOrder = {
+                id: orderId,
+                date: nowStr,
+                firstName,
+                lastName,
+                phone,
+                wilayaCode,
+                wilayaName: wilayaObj.name,
+                commune,
+                deliveryType,
+                items: JSON.parse(JSON.stringify(cart)),
+                subtotal,
+                shipping,
+                total,
+                status: 0 // En attente de confirmation
+            };
+
+            // 1. Déduction automatique du stock
+            for (const item of cart) {
+                const prod = products.find(p => p.id === item.prodId);
+                if (prod) {
+                    const colorObj = prod.colors.find(c => c.name === item.color);
+                    if (colorObj && typeof colorObj.stock[item.size] === 'number') {
+                        colorObj.stock[item.size] = Math.max(0, colorObj.stock[item.size] - item.qty);
+                        await saveProductData(prod);
+                    }
+                }
+            }
+
+            // 2. Sauvegarde de la commande
+            await saveOrderData(newOrder);
+
+            // 3. Envoi automatique en arrière-plan vers Formspree (hkhiat40@gmail.com)
+            const itemsSummaryText = newOrder.items.map(i => `${i.qty}x ${i.name} (${i.color}, Taille ${i.size}) = ${i.price * i.qty} DA`).join(' | ');
+            try {
+                fetch('https://formspree.io/f/meaeqjda', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify({
+                        _subject: `Nouvelle Commande ${orderId} - BOUTIQUE KHT`,
+                        Numero_Commande: orderId,
+                        Client: `${firstName} ${lastName}`,
+                        Telephone: phone,
+                        Wilaya: `${wilayaCode} - ${wilayaObj.name}`,
+                        Commune: commune,
+                        Mode_Livraison: deliveryType === 'domicile' ? 'À Domicile' : 'Stop Desk',
+                        Articles: itemsSummaryText,
+                        Sous_Total: `${subtotal} DA`,
+                        Frais_Livraison: `${shipping} DA`,
+                        Total_COD: `${total} DA`
+                    })
+                }).catch(() => {});
+            } catch (err) {}
+
+            // 4. Réinitialisation panier & ouverture du reçu officiel
+            cart = [];
+            updateCartUI();
+            toggleCart(false);
+            document.getElementById('checkout-form').reset();
+
+            btn.disabled = false;
+            btn.innerHTML = `<i class="fa-solid fa-check-circle"></i> Confirmer ma commande`;
+
+            showReceiptModal(newOrder);
+            showToast("Commande confirmée ! Votre reçu est prêt.", "success");
+        };
+
+        function showReceiptModal(order) {
+            document.getElementById('rec-id').textContent = order.id;
+            document.getElementById('rec-id-footer').textContent = order.id;
+            document.getElementById('rec-date').textContent = order.date;
+            document.getElementById('rec-client').textContent = `${order.firstName} ${order.lastName}`;
+            document.getElementById('rec-phone').textContent = order.phone;
+            document.getElementById('rec-wilaya').textContent = `${order.wilayaCode} - ${order.wilayaName} (${order.commune})`;
+            document.getElementById('rec-mode').textContent = order.deliveryType === 'domicile' ? 'Livraison à Domicile' : 'Livraison Stop Desk (Bureau)';
+
+            document.getElementById('rec-items').innerHTML = order.items.map(i => `
+                <div class="py-2.5 flex justify-between items-center">
+                    <div>
+                        <span class="font-bold text-white">${i.qty}x ${i.name}</span>
+                        <span class="text-xs text-slate-400 block">Couleur : ${i.color} • Taille : ${i.size}</span>
+                    </div>
+                    <span class="font-bold text-white">${(i.price * i.qty).toLocaleString('fr-DZ')} DA</span>
+                </div>
+            `).join('');
+
+            document.getElementById('rec-subtotal').textContent = `${order.subtotal.toLocaleString('fr-DZ')} DA`;
+            document.getElementById('rec-shipping').textContent = order.shipping === 0 ? 'GRATUIT (0 DA)' : `${order.shipping.toLocaleString('fr-DZ')} DA`;
+            document.getElementById('rec-total').textContent = `${order.total.toLocaleString('fr-DZ')} DA`;
+
+            // Génération des liens WhatsApp & SMS pré-remplis vers 0558438941
+            const msgLines = [
+                `🛍️ *NOUVELLE COMMANDE - BOUTIQUE KHT*`,
+                `🔖 Réf : *${order.id}*`,
+                `👤 Client : ${order.firstName} ${order.lastName}`,
+                `📞 Tél : ${order.phone}`,
+                `📍 Adresse : ${order.wilayaCode} - ${order.wilayaName}, ${order.commune} (${order.deliveryType === 'domicile' ? 'Domicile' : 'Stop Desk'})`,
+                `📦 Articles :`,
+                ...order.items.map(i => `- ${i.qty}x ${i.name} [${i.color} / ${i.size}]`),
+                `💰 *Total à payer : ${order.total.toLocaleString('fr-DZ')} DA*`
+            ].join('\n');
+
+            const encodedMsg = encodeURIComponent(msgLines);
+            document.getElementById('btn-whatsapp-vendor').href = `https://wa.me/213558438941?text=${encodedMsg}`;
+            document.getElementById('btn-sms-vendor').href = `sms:0558438941?body=${encodedMsg}`;
+
+            document.getElementById('receipt-modal').classList.remove('hidden');
+        }
+
+        window.closeReceiptModal = function() {
+            document.getElementById('receipt-modal').classList.add('hidden');
+        };
+
+        // ==========================================
+        // 7. SUIVI DE COMMANDE CLIENT (5 ÉTAPES)
+        // ==========================================
+        const TRACKING_STEPS = [
+            { label: "En attente de confirmation", desc: "Votre commande a été enregistrée.", icon: "fa-clock" },
+            { label: "Confirmée", desc: "Notre équipe a validé votre commande par téléphone.", icon: "fa-phone-volume" },
+            { label: "En préparation", desc: "Votre ensemble est en cours d'emballage.", icon: "fa-box" },
+            { label: "Expédiée", desc: "Colis remis au transporteur vers votre wilaya.", icon: "fa-truck-fast" },
+            { label: "Livrée", desc: "Colis livré avec succès. Merci !", icon: "fa-circle-check" }
+        ];
+
+        window.openTrackModal = function() {
+            document.getElementById('track-modal').classList.remove('hidden');
+        };
+
+        window.closeTrackModal = function() {
+            document.getElementById('track-modal').classList.add('hidden');
+        };
+
+        window.searchOrderTracking = function(e) {
+            if (e) e.preventDefault();
+            const query = document.getElementById('track-input').value.trim().toUpperCase();
+            const found = orders.find(o => o.id.toUpperCase() === query || o.phone === query);
+
+            const resDiv = document.getElementById('track-result');
+            if (!found) {
+                resDiv.classList.add('hidden');
+                showToast("Aucune commande trouvée avec ce numéro.", "error");
+                return;
+            }
+
+            document.getElementById('trk-id').textContent = found.id;
+            document.getElementById('trk-client').textContent = `${found.firstName} ${found.lastName} (${found.phone})`;
+            document.getElementById('trk-wilaya').textContent = `${found.wilayaCode} - ${found.wilayaName} • ${found.commune}`;
+            document.getElementById('trk-total').textContent = `${found.total.toLocaleString('fr-DZ')} DA`;
+
+            document.getElementById('trk-steps').innerHTML = TRACKING_STEPS.map((st, idx) => {
+                const isDone = idx <= found.status;
+                const isCurrent = idx === found.status;
+                return `
+                <div class="flex items-start gap-3.5 ${isDone ? 'opacity-100' : 'opacity-35'}">
+                    <div class="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 ${
+                        isCurrent ? 'bg-cyan-400 text-slate-950 ring-4 ring-cyan-400/25' : isDone ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-400'
+                    }">
+                        <i class="fa-solid ${st.icon} text-xs"></i>
+                    </div>
+                    <div>
+                        <p class="text-sm font-bold ${isCurrent ? 'text-cyan-400' : 'text-white'}">${st.label}</p>
+                        <p class="text-xs text-slate-400">${st.desc}</p>
+                    </div>
+                </div>`;
+            }).join('');
+
+            resDiv.classList.remove('hidden');
+        };
+
+        window.switchView = function(viewName) {
+            document.getElementById('view-shop').classList.toggle('hidden', viewName !== 'shop');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+
+        // ==========================================
+        // 8. EFFETS 3D TILT, SCROLL REVEAL & THREE.JS HERO
+        // ==========================================
+        window.handleCardTilt = function(e, card) {
+            const rect = card.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            const centerX = rect.width / 2;
+            const centerY = rect.height / 2;
+            const rotateX = ((y - centerY) / centerY) * -6;
+            const rotateY = ((x - centerX) / centerX) * 6;
+            card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+        };
+
+        window.resetCardTilt = function(card) {
+            card.style.transform = `perspective(1000px) rotateX(0deg) rotateY(0deg)`;
+        };
+
+        function initScrollReveal() {
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) entry.target.classList.add('active');
+                });
+            }, { threshold: 0.1 });
+            document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+        }
+
+        function initHeroThreeJS() {
+            const container = document.getElementById('hero-3d-container');
+            if (!container || typeof THREE === 'undefined') return;
+
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
+            camera.position.z = 6;
+
+            const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            container.appendChild(renderer.domElement);
+
+            // Création d'un anneau TorusKnot futuriste + particules cyan
+            const group = new THREE.Group();
+            group.position.x = window.innerWidth >= 1024 ? 1.6 : 0;
+            scene.add(group);
+
+            const geometry = new THREE.TorusKnotGeometry(1.45, 0.42, 140, 20);
+            const material = new THREE.MeshStandardMaterial({
+                color: 0x0ea5e9,
+                metalness: 0.85,
+                roughness: 0.18,
+                wireframe: false
+            });
+            const knot = new THREE.Mesh(geometry, material);
+            group.add(knot);
+
+            const wireMat = new THREE.MeshBasicMaterial({ color: 0x00e5ff, wireframe: true, transparent: true, opacity: 0.18 });
+            const wireKnot = new THREE.Mesh(geometry, wireMat);
+            wireKnot.scale.set(1.03, 1.03, 1.03);
+            group.add(wireKnot);
+
+            // Particules ambiantes
+            const partGeo = new THREE.BufferGeometry();
+            const partCount = 180;
+            const posArray = new Float32Array(partCount * 3);
+            for (let i = 0; i < partCount * 3; i++) {
+                posArray[i] = (Math.random() - 0.5) * 14;
+            }
+            partGeo.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+            const partMat = new THREE.PointsMaterial({ size: 0.04, color: 0x00e5ff, transparent: true, opacity: 0.7 });
+            const particles = new THREE.Points(partGeo, partMat);
+            scene.add(particles);
+
+            // Lumières
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+            scene.add(ambientLight);
+            const pointLight1 = new THREE.PointLight(0x00e5ff, 2.5);
+            pointLight1.position.set(4, 4, 4);
+            scene.add(pointLight1);
+            const pointLight2 = new THREE.PointLight(0x2563eb, 2.5);
+            pointLight2.position.set(-4, -3, 3);
+            scene.add(pointLight2);
+
+            // Interaction souris / toucher
+            let isDragging = false;
+            let prevX = 0, prevY = 0;
+            container.addEventListener('mousedown', (e) => { isDragging = true; prevX = e.clientX; prevY = e.clientY; });
+            window.addEventListener('mouseup', () => { isDragging = false; });
+            window.addEventListener('mousemove', (e) => {
+                if (!isDragging) return;
+                group.rotation.y += (e.clientX - prevX) * 0.008;
+                group.rotation.x += (e.clientY - prevY) * 0.008;
+                prevX = e.clientX;
+                prevY = e.clientY;
+            });
+
+            window.addEventListener('resize', () => {
+                if (!container) return;
+                camera.aspect = container.clientWidth / container.clientHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(container.clientWidth, container.clientHeight);
+                group.position.x = window.innerWidth >= 1024 ? 1.6 : 0;
+            });
+
+            function animate() {
+                requestAnimationFrame(animate);
+                if (!isDragging) {
+                    group.rotation.y += 0.006;
+                    group.rotation.x += 0.003;
+                }
+                particles.rotation.y -= 0.001;
+                renderer.render(scene, camera);
+            }
+            animate();
+        }
+
+        // Système de Toast Notification élégant
+        window.showToast = function(message, type = "info") {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                success: "border-emerald-500/40 bg-slate-900/95 text-emerald-400",
+                error: "border-rose-500/40 bg-slate-900/95 text-rose-400",
+                info: "border-cyan-500/40 bg-slate-900/95 text-cyan-400"
+            };
+            const icons = {
+                success: "fa-circle-check",
+                error: "fa-circle-exclamation",
+                info: "fa-circle-info"
+            };
+
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3.5 rounded-2xl border shadow-2xl backdrop-blur-xl text-sm font-semibold transition-all duration-300 transform translate-x-0 ${colors[type] || colors.info}`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info} text-base"></i><span>${message}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(20px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        };
+
+        // Démarrage au chargement de la page
+        window.onload = function() {
+            populateWilayasSelect();
+            updateCartUI();
+            initDataStore();
+            initScrollReveal();
+            initHeroThreeJS();
+        };
+    </script>
+</body>
+</html>
